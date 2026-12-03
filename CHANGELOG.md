@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.9.15] - 2026-11-21
+
+### Fixed
+
+- **HTML comments in cfquery** — moved handling to comment handler (lines 646, 655); removed `!inCFQuery` exclusion, added string state guards (`_SINGLESTRING`, `_DOUBLESTRING`) to prevent false positives inside SQL string literals
+- **Crash on editing SQL with HTML comments** — proper comment state machine now handles `<!-- ... -->` inside `<cfquery>` without falling through to tag parsing
+
+### Removed
+
+- **Unknown tag skipping for HTML comments** — no longer needed since comment handler processes them directly
+
 ## [0.9.14] - 2026-11-21
 
 ### Fixed
