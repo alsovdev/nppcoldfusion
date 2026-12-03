@@ -349,6 +349,7 @@ void CFMLPlugin::OnSciCharAdded(int ch)
 		if (ch == '>') {
 			sciMsgr.SendSciMsg(SCI_AUTOCCANCEL);
 		}
+		--recursionDepth;
 		return;
 	}
 
@@ -402,25 +403,25 @@ void CFMLPlugin::OnSciCharAdded(int ch)
 						char tagName[Constants::MAX_TAG_LENGTH];
 						strncpy_s(tagName, status.currentCFTag.data(), Constants::MAX_TAG_LENGTH);
 
-						if (status.currentHTMLTag[0] != '\\0') {
-										strncpy_s(tagName, status.currentHTMLTag.data(), Constants::MAX_TAG_LENGTH);
-										std::string expandedStr = cfs.htmlNS->listAttributeValues(tagName, previousword);
-										if (!expandedStr.empty() && expandedStr.size() > 1) {
-											sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)"");
-											sciMsgr.autoCSetIgnoreCase(true);
-											sciMsgr.autoCSetSeparator(space);
-											sciMsgr.autoCShow(charssince, expandedStr.c_str());
-										}
-									}
-									else {
-										std::string expandedStr = cfs.coldfusionNS->listAttributeValues(tagName, previousword);
-										if (!expandedStr.empty() && expandedStr.size() > 1) {
-											sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)"");
-											sciMsgr.autoCSetIgnoreCase(true);
-											sciMsgr.autoCSetSeparator(space);
-											sciMsgr.autoCShow(charssince, expandedStr.c_str());
-										}
-									}
+						if (status.currentHTMLTag[0] != '\0') {
+							strncpy_s(tagName, status.currentHTMLTag.data(), Constants::MAX_TAG_LENGTH);
+							std::string expandedStr = cfs.htmlNS->listAttributeValues(tagName, previousword);
+							if (!expandedStr.empty() && expandedStr.size() > 1) {
+								sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)"");
+								sciMsgr.autoCSetIgnoreCase(true);
+								sciMsgr.autoCSetSeparator(space);
+								sciMsgr.autoCShow(charssince, expandedStr.c_str());
+							}
+						}
+						else {
+							std::string expandedStr = cfs.coldfusionNS->listAttributeValues(tagName, previousword);
+							if (!expandedStr.empty() && expandedStr.size() > 1) {
+								sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)"");
+								sciMsgr.autoCSetIgnoreCase(true);
+								sciMsgr.autoCSetSeparator(space);
+								sciMsgr.autoCShow(charssince, expandedStr.c_str());
+							}
+						}
 					}
 					return;
 
@@ -545,7 +546,7 @@ void CFMLPlugin::OnSciCharAdded(int ch)
 				if (charssince > 1 && charssince < 15) {
 								char sqkw_copy[2048];
 								std::string sqlkwStr = cfs.sqlNS->listAllKeywords();
-		strncpy_s(sqkw_copy, sqlkwStr.c_str(), sizeof(sqkw_copy));
+								strncpy_s(sqkw_copy, sqlkwStr.c_str(), sizeof(sqkw_copy));
 								::CharUpperA(sqkw_copy);
 								sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)"");
 								sciMsgr.autoCSetIgnoreCase(true);
@@ -592,30 +593,32 @@ void CFMLPlugin::OnSciCharAdded(int ch)
 				int charssince = currentpos - wordstart;
 
 				if (charssince > 1 && charssince < 15) {
-			std::string cffStr = cfs.coldfusionNS->listAllKeywords(false, true);
-			std::string cfflStr = cfs.coldfusionNS->listAllKeywords(true);
-			char thisword[20];
-			int a = 0;
-			int b = 0;
-			thisword[0] = ' ';
-			for (a = wordstart; a <= currentpos; a++) {
-				b = (a - wordstart) + 1;
-				thisword[b] = sciMsgr.getCharAt(a);
-				if (b > 17) {
-					break;
+					std::string cffStr = cfs.coldfusionNS->listAllKeywords(false, true);
+					std::string cfflStr = cfs.coldfusionNS->listAllKeywords(true);
+					char thisword[20];
+					int a = 0;
+					int b = 0;
+					thisword[0] = ' ';
+					for (a = wordstart; a <= currentpos; a++) {
+						b = (a - wordstart) + 1;
+						thisword[b] = sciMsgr.getCharAt(a);
+						if (b > 17) {
+							break;
+						}
+					}
+					thisword[b] = '\0';
+					const char* loweredword = ::CharLowerA(thisword);
+					const char* test = strstr(cfflStr.c_str(), loweredword);
+					if (test != 0) {
+						sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)"");
+						sciMsgr.SendSciMsg(SCI_REGISTERIMAGE, (WPARAM)1, (LPARAM)cf_func);
+						sciMsgr.SendSciMsg(SCI_AUTOCSETTYPESEPARATOR, (WPARAM)0x3f, (LPARAM)"")); // 0x3f="?" 
+						sciMsgr.autoCSetIgnoreCase(true);
+						sciMsgr.autoCSetSeparator(space);
+						sciMsgr.autoCShow(charssince, cffStr.c_str());
+					}
 				}
-			}
-			thisword[b] = '\0';
-			const char* loweredword = ::CharLowerA(thisword);
-			const char* test = strstr(cfflStr.c_str(), loweredword);
-			if (test != 0) {
-				sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)""); 
-				sciMsgr.SendSciMsg(SCI_REGISTERIMAGE, (WPARAM)1, (LPARAM)cf_func);
-				sciMsgr.SendSciMsg(SCI_AUTOCSETTYPESEPARATOR, (WPARAM)0x3f, (LPARAM)""); // 0x3f="?" 
-				sciMsgr.autoCSetIgnoreCase(true);
-				sciMsgr.autoCSetSeparator(space);
-				sciMsgr.autoCShow(charssince, cffStr.c_str());
-			}
+						sciMsgr.autoCShow(charssince, (const char*)cff);
 						/*char firstch = sciMsgr.getCharAt(lastAC->pos);
 						char secndch = sciMsgr.getCharAt(lastAC->pos + 1);
 						*/
@@ -628,11 +631,11 @@ void CFMLPlugin::OnSciCharAdded(int ch)
 				int charssince = currentpos - wordstart;
 
 				if (charssince > 1 && charssince < 15) {
-			std::string sqkwStr = cfs.javascriptNS->listAllKeywords();
-			sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)""); 
-			sciMsgr.autoCSetIgnoreCase(true);
-			sciMsgr.autoCSetSeparator(space);
-			sciMsgr.autoCShow(charssince, sqkwStr.c_str());
+					std::string sqkwStr = cfs.javascriptNS->listAllKeywords();
+					sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)"");
+					sciMsgr.autoCSetIgnoreCase(true);
+					sciMsgr.autoCSetSeparator(space);
+					sciMsgr.autoCShow(charssince, sqkwStr.c_str());
 				}
 			}
 		}
@@ -822,7 +825,6 @@ void CFMLPlugin::OnSciCharAdded(int ch)
 		}
 
 
-	--recursionDepth;
 	}
 	/*
 	WordList &cfkeywords = *cfs.wordlists[1];

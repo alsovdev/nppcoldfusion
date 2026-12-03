@@ -188,9 +188,21 @@ const int CF_CDATA           = static_cast<int>(StyleId::CF_CDATA);
 const int CF_QUESTION        = static_cast<int>(StyleId::CF_QUESTION);
 const int CF_XCCOMMENT       = static_cast<int>(StyleId::CF_XCCOMMENT);
 
-// Compile-time check for unique StyleId values
-constexpr bool checkUniqueStyleIds() {
-    std::array<int, 50> ids = {
+// Compile-time check for unique StyleId values (simplified for MSVC compatibility)
+template <typename... Args>
+constexpr bool checkUniqueStyleIdsImpl(Args... args) {
+    int ids[] = {args...};
+    constexpr size_t N = sizeof...(args);
+    for (size_t i = 0; i < N; ++i) {
+        for (size_t j = i + 1; j < N; ++j) {
+            if (ids[i] == ids[j]) return false;
+        }
+    }
+    return true;
+}
+
+static_assert(
+    checkUniqueStyleIdsImpl(
         static_cast<int>(StyleId::DEFAULT),
         static_cast<int>(StyleId::TAG),
         static_cast<int>(StyleId::CF_TAG),
@@ -257,12 +269,10 @@ constexpr bool checkUniqueStyleIds() {
         static_cast<int>(StyleId::JA_SINGLESTRING),
         static_cast<int>(StyleId::JA_SYMBOLS),
         static_cast<int>(StyleId::JA_STRINGEOL),
-        static_cast<int>(StyleId::JA_REGEX),
-    };
-    std::sort(ids.begin(), ids.end());
-    return std::adjacent_find(ids.begin(), ids.end()) == ids.end();
-}
-static_assert(checkUniqueStyleIds(), "Duplicate StyleId values detected!");
+        static_cast<int>(StyleId::JA_REGEX)
+    ),
+    "Duplicate StyleId values detected!"
+);
 
 } // namespace Styles
 

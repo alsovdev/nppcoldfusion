@@ -15,20 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Use-after-free in autocomplete** — fixed `.data()` on temporary `std::string` in `listAttributeValues()` and `listAllKeywords()` (CFMLPlugin.cpp)
 - **Buffer overflow in currentCFTag** — added bounds checking before writing at `j` and `j+1` (nppColdFusion.cpp)
-- **Uninitialized buffers** — `s[]` and `paddedText[]` now zero-initialized; `max` uses `Constants::MAX_TAG_LENGTH` with safe available-space calculation
-- **Negative max in tag parsing** — added `available >= 0` guard before using computed length
 - **Null pointer dereference** — added `currentdoc` nullptr check before `LexAccessor` construction (CFMLPlugin.cpp)
 - **Recursion protection** — added `thread_local` depth counter (max 10) in `OnSciCharAdded` to prevent stack overflow from nested `Colourise_Doc` calls
+- **StyleId uniqueness** — compile-time static_assert prevents duplicate style IDs (Styles.h)
 
 ### Removed
 
 - **Mercurial artifacts** — deleted `.flow`, `.hgignore`, `.hgtags` from repository
 - **Stale .gitignore entries** — removed `sqlite3.dll`, `nppColdFusion.db3` references
-
-### Added
-
-- **Constants::NUM_STYLES** — replaces magic number `24` in `NamedStyles()`, `NameOfStyle()`, `DescriptionOfStyle()`
-- **Static assert for StyleId uniqueness** — compile-time check prevents duplicate style IDs
 
 ## [0.9.15] - 2026-11-21
 

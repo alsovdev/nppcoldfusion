@@ -35,9 +35,6 @@ constexpr size_t INI_FILENAME_SIZE = 100;
 // Parameter array sizes (for cffunction::parameters)
 constexpr size_t MAX_FUNCTION_PARAMETERS = 10;
 
-// Lexer styles
-constexpr size_t NUM_STYLES = 24;
-
 } // namespace Constants
 } // namespace nppColdFusionNS
 
