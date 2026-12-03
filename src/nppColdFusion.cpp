@@ -643,7 +643,7 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 				continue;
 			}
 			// lets look for html comments
-			if (sc.Match("<!--") && !inCFQuery && !inCFScript && sc.state != sID::CF_VALUE) {
+			if (sc.Match("<!--") && !inCFScript && sc.state != sID::CF_VALUE && sc.state != sID::_SINGLESTRING && sc.state != sID::_DOUBLESTRING) {
 				if (dostyling) {
 					sc.SetState(sID::_COMMENT);
 				}
@@ -652,7 +652,7 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 
 
 			}
-			if (sc.Match("-->") && sc.state == sID::_COMMENT && !inCFQuery && !inCFScript) {
+			if (sc.Match("-->") && sc.state == sID::_COMMENT && !inCFScript) {
 				sc.Forward(3);
 				if (dostyling) {
 					sc.SetState(sID::_DEFAULT);
