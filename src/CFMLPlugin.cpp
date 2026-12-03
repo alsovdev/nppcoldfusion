@@ -612,7 +612,7 @@ void CFMLPlugin::OnSciCharAdded(int ch)
 					if (test != 0) {
 						sciMsgr.SendSciMsg(SCI_AUTOCSETFILLUPS, (WPARAM)0, (LPARAM)"");
 						sciMsgr.SendSciMsg(SCI_REGISTERIMAGE, (WPARAM)1, (LPARAM)cf_func);
-						sciMsgr.SendSciMsg(SCI_AUTOCSETTYPESEPARATOR, (WPARAM)0x3f, (LPARAM)"")); // 0x3f="?" 
+						sciMsgr.SendSciMsg(SCI_AUTOCSETTYPESEPARATOR, (WPARAM)0x3f, (LPARAM)""); // 0x3f="?" 
 						sciMsgr.autoCSetIgnoreCase(true);
 						sciMsgr.autoCSetSeparator(space);
 						sciMsgr.autoCShow(charssince, cffStr.c_str());
