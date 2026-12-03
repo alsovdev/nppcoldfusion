@@ -932,8 +932,11 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 				}
 			}
 			else if (isdigit(static_cast <unsigned char> (sc.ch)) && sc.state == sID::_DEFAULT) { //  fixes crash on non-ASCII chars
-				int max = 100;
-				if ((startPos - sc.currentPos) + length < 100) {
+				int max = Constants::MAX_TAG_LENGTH;
+				int available = static_cast<int>((startPos + length) - sc.currentPos);
+				if (available >= 0 && available < max) {
+				    max = available;
+				}
 					max = (startPos - sc.currentPos) + length;
 				}
 				int len = 0;
@@ -950,9 +953,12 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 
 			}
 			else if (IsAWordChar(sc.ch)) {
-				char s[100];
-				int max = 100;
-				if ((startPos - sc.currentPos) + length < 100) {
+				char s[Constants::MAX_TAG_LENGTH] = {'\0'};
+				int max = Constants::MAX_TAG_LENGTH;
+				int available = static_cast<int>((startPos + length) - sc.currentPos);
+				if (available >= 0 && available < max) {
+				    max = available;
+				}
 					max = (startPos - sc.currentPos) + length;
 				}
 				for (int a = 0; a < max; a++) {
@@ -1179,8 +1185,8 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 		}
 
 		if (sc.Match('<') && !inCFSet && sc.state != sID::CF_VALUE && sc.state != sID::_COMMENT && (sc.state != sID::_COMMENTBLOCK || inJSBlock)) {
-				char s[100];
-				char paddedText[102];
+				char s[Constants::MAX_TAG_LENGTH] = {'\0'};
+				char paddedText[Constants::MAX_TAG_LENGTH + 2] = {'\0'};
 
 				int i = 0;
 				paddedText[i] = ' ';
@@ -1197,8 +1203,11 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 					status.currentHTMLTag.fill(0);
 				}
 
-				int max = 100;
-			if ((startPos - sc.currentPos) + length < 100) {
+				int max = Constants::MAX_TAG_LENGTH;
+			int available = static_cast<int>((startPos + length) - sc.currentPos);
+			if (available >= 0 && available < max) {
+			    max = available;
+			}
 				max = (startPos - sc.currentPos) + length;
 			}
 
@@ -1318,10 +1327,13 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 		}
 
 		if (sc.state == sID::_TAG && !sc.Match('>') && dostyling && status.tagOpening && status.currentHTMLTag[0] != '\0' && sc.Match(' ') && !sc.Match(" #")) {
-			char s[100];
+			char s[Constants::MAX_TAG_LENGTH] = {'\0'};
 			int i = 0;
-			int max = 100;
-			if ((startPos - sc.currentPos) + length < 100) {
+			int max = Constants::MAX_TAG_LENGTH;
+			int available = static_cast<int>((startPos + length) - sc.currentPos);
+			if (available >= 0 && available < max) {
+			    max = available;
+			}
 				max = (startPos - sc.currentPos) + length;
 			}
 			for (int a = 0; a < max; a++) {
@@ -1350,10 +1362,13 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 			}
 		}
 		if (sc.state == sID::CF_TAG && !sc.Match('>') && dostyling && status.tagOpening && status.currentCFTag[0] != '\0' && (sc.Match(' ') || sc.Match('\t')) && !inCFSet) {
-			char s[100];
+			char s[Constants::MAX_TAG_LENGTH] = {'\0'};
 			int i = 0;
-			int max = 100;
-			if ((startPos - sc.currentPos) + length < 100) {
+			int max = Constants::MAX_TAG_LENGTH;
+			int available = static_cast<int>((startPos + length) - sc.currentPos);
+			if (available >= 0 && available < max) {
+			    max = available;
+			}
 				max = (startPos - sc.currentPos) + length;
 			}
 			for (int a = 0; a < max; a++) {
@@ -1449,9 +1464,11 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 
 					std::string currentTag = coldFusionTags.ValueAt(sc.currentPos);
 					
-					auto j = strnlen_s(status.currentCFTag.data(), status.currentCFTag.size());
-						status.currentCFTag[j] = ' ';
-						status.currentCFTag[j + 1] = '\0';
+		auto j = strnlen_s(status.currentCFTag.data(), status.currentCFTag.size());
+		if (j + 2 < status.currentCFTag.size()) {
+			status.currentCFTag[j] = ' ';
+			status.currentCFTag[j + 1] = '\0';
+		}
 						if (CF_SINGLE_TAGS.find(std::string_view(status.currentCFTag.data())) == CF_SINGLE_TAGS.end()) {
 									if (status.tagOpening) {
 										if (!dostyling) {
@@ -1473,7 +1490,9 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 						}
 					}
 				}
-				status.currentCFTag[j] = '\0';
+		if (j < status.currentCFTag.size()) {
+			status.currentCFTag[j] = '\0';
+		}
 				if (dostyling) {
 							if ((strcmp(status.currentCFTag.data(), "cfquery") == 0)) {
 						if (status.tagOpening) {
@@ -1658,7 +1677,7 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 
 
 int SCI_METHOD LexerColdFusion::NamedStyles() {
-    return 24; // Highest style ID + 1 (0-23, matching XML styleIDs with gaps)
+    return Constants::NUM_STYLES;
 }
 
 const char* SCI_METHOD LexerColdFusion::NameOfStyle(int style) {
@@ -1690,7 +1709,7 @@ const char* SCI_METHOD LexerColdFusion::NameOfStyle(int style) {
         "JSKEYWORDS",        // 22
         "CSSKEYWORDS",       // 23
     };
-    if (style >= 0 && style < 24) return styleNames[style];
+    if (style >= 0 && style < (int)Constants::NUM_STYLES) return styleNames[style];
     return "";
 }
 
@@ -1721,7 +1740,7 @@ const char* SCI_METHOD LexerColdFusion::DescriptionOfStyle(int style) {
         "JavaScript keywords",    // 22 JSKEYWORDS
         "CSS keywords",           // 23 CSSKEYWORDS
     };
-    if (style >= 0 && style < 24) return styleDescs[style];
+    if (style >= 0 && style < (int)Constants::NUM_STYLES) return styleDescs[style];
     return "";
 }
 

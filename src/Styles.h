@@ -188,6 +188,82 @@ const int CF_CDATA           = static_cast<int>(StyleId::CF_CDATA);
 const int CF_QUESTION        = static_cast<int>(StyleId::CF_QUESTION);
 const int CF_XCCOMMENT       = static_cast<int>(StyleId::CF_XCCOMMENT);
 
+// Compile-time check for unique StyleId values
+constexpr bool checkUniqueStyleIds() {
+    std::array<int, 50> ids = {
+        static_cast<int>(StyleId::DEFAULT),
+        static_cast<int>(StyleId::TAG),
+        static_cast<int>(StyleId::CF_TAG),
+        static_cast<int>(StyleId::ATTRIBUTE),
+        static_cast<int>(StyleId::ATTRIBUTEUNKNOWN),
+        static_cast<int>(StyleId::NUMBER),
+        static_cast<int>(StyleId::DOUBLESTRING),
+        static_cast<int>(StyleId::SINGLESTRING),
+        static_cast<int>(StyleId::OPERATOR),
+        static_cast<int>(StyleId::COMMENT),
+        static_cast<int>(StyleId::COMMENTBLOCK),
+        static_cast<int>(StyleId::CF_COMMENT),
+        static_cast<int>(StyleId::CF_VALUE),
+        static_cast<int>(StyleId::CF_FUNCTION),
+        static_cast<int>(StyleId::CF_ATTRIBUTE),
+        static_cast<int>(StyleId::CF_ATTRIBUTEBAD),
+        static_cast<int>(StyleId::LOCALVARS),
+        static_cast<int>(StyleId::CFS_RESERVED),
+        static_cast<int>(StyleId::SQL_KEYWORD),
+        static_cast<int>(StyleId::JS_KEYWORD),
+        static_cast<int>(StyleId::CSS_KEYWORD),
+        static_cast<int>(StyleId::TAGEND),
+        static_cast<int>(StyleId::QUESTION),
+        static_cast<int>(StyleId::XCCOMMENT),
+        static_cast<int>(StyleId::LOCAL_VARIABLE),
+        static_cast<int>(StyleId::CSS_PROPERTY),
+        static_cast<int>(StyleId::CF_KEYWORD),
+        static_cast<int>(StyleId::CF_TAGUNKNOWN),
+        static_cast<int>(StyleId::CF_NUMBER),
+        static_cast<int>(StyleId::CF_DOUBLESTRING),
+        static_cast<int>(StyleId::CF_SINGLESTRING),
+        static_cast<int>(StyleId::CF_OTHER),
+        static_cast<int>(StyleId::CF_ENTITY),
+        static_cast<int>(StyleId::CF_TAGEND),
+        static_cast<int>(StyleId::CF_XMLSTART),
+        static_cast<int>(StyleId::CF_XMLEND),
+        static_cast<int>(StyleId::CF_SCRIPT),
+        static_cast<int>(StyleId::CF_OUTPUT),
+        static_cast<int>(StyleId::CF_QUERY),
+        static_cast<int>(StyleId::CF_CDATA),
+        static_cast<int>(StyleId::CF_QUESTION),
+        static_cast<int>(StyleId::CF_XCCOMMENT),
+        static_cast<int>(StyleId::J_START),
+        static_cast<int>(StyleId::J_DEFAULT),
+        static_cast<int>(StyleId::J_COMMENT),
+        static_cast<int>(StyleId::J_COMMENTLINE),
+        static_cast<int>(StyleId::J_COMMENTDOC),
+        static_cast<int>(StyleId::J_NUMBER),
+        static_cast<int>(StyleId::J_WORD),
+        static_cast<int>(StyleId::J_KEYWORD),
+        static_cast<int>(StyleId::J_DOUBLESTRING),
+        static_cast<int>(StyleId::J_SINGLESTRING),
+        static_cast<int>(StyleId::J_SYMBOLS),
+        static_cast<int>(StyleId::J_STRINGEOL),
+        static_cast<int>(StyleId::J_REGEX),
+        static_cast<int>(StyleId::JA_START),
+        static_cast<int>(StyleId::JA_COMMENT),
+        static_cast<int>(StyleId::JA_COMMENTLINE),
+        static_cast<int>(StyleId::JA_COMMENTDOC),
+        static_cast<int>(StyleId::JA_NUMBER),
+        static_cast<int>(StyleId::JA_WORD),
+        static_cast<int>(StyleId::JA_KEYWORD),
+        static_cast<int>(StyleId::JA_DOUBLESTRING),
+        static_cast<int>(StyleId::JA_SINGLESTRING),
+        static_cast<int>(StyleId::JA_SYMBOLS),
+        static_cast<int>(StyleId::JA_STRINGEOL),
+        static_cast<int>(StyleId::JA_REGEX),
+    };
+    std::sort(ids.begin(), ids.end());
+    return std::adjacent_find(ids.begin(), ids.end()) == ids.end();
+}
+static_assert(checkUniqueStyleIds(), "Duplicate StyleId values detected!");
+
 } // namespace Styles
 
 } // namespace nppColdFusionNS

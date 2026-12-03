@@ -8,16 +8,15 @@ vs.proj/Release/
 *.suo
 *.aps
 *.zip
-# *.dll  # Allow sqlite3.dll in extern/
 *.obj
 *.pdb
 .vs/
 *.user
 *.opensdf
-*.db
 *.ipch
 
-# Allow specific DLLs for distribution
-!extern/sqlite3/x64/sqlite3.dll
-!extern/sqlite3/x64/sqlite3.def
-!src/nppColdFusion.db3
+# Build outputs
+bin/
+*.dll
+*.lib
+*.exp
