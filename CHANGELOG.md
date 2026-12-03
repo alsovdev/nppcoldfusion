@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.9.17] - 2026-12-04
+
+### Fixed (Code Review Issues — Medium Priority)
+
+- **Magic number 24** — replaced with `Constants::NUM_STYLES` in `NamedStyles()`, `NameOfStyle()`, `DescriptionOfStyle()`
+- **Uninitialized buffers** — `s[]` and `paddedText[]` now zero-initialized at function scope
+- **Negative max calculation** — added `available >= 0` guard before using computed length
+- **Duplicate buffer declarations** — removed from if/else branches, single declaration at function scope
+
 ## [0.9.16] - 2026-12-04
 
 ### Fixed (Code Review Issues)
