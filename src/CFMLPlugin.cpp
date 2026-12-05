@@ -20,6 +20,10 @@
 //#include <Windows.h> //for Sleep only, this does work
 
 
+
+// Forward declaration
+static void RepairXmlCommentDelimiters(const TCHAR* xmlPath);
+
 using namespace nppColdFusionNS;
 extern CFMLPlugin cfmlplugin;
 

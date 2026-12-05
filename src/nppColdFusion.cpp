@@ -586,8 +586,9 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 	    return false;
 	};
 
+	unsigned int loopstartpos = 0;
 	while (sc.More()) {
-		unsigned int loopstartpos = sc.currentPos;
+		loopstartpos = sc.currentPos;
 		if (dostyling) {
 			if (sc.atLineEnd) {
 				// Update the line state, so it can be seen by next line
@@ -850,10 +851,7 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 						sc.SetState(sID::_DOUBLESTRING);
 					}
 				}
-			}
-			}
 		}
-
 
 		if ((sc.state != sID::_COMMENTBLOCK) && ((inCFQuery && sc.state != sID::CF_TAG) || (inCFScript && sc.state != sID::_COMMENT) || inCFSet || (inJSBlock && sc.state != sID::_COMMENT) || (inCSSBlock && sc.state != sID::_COMMENT))) {
 			if ((inCFScript || inJSBlock) && sc.state != sID::_SINGLESTRING && sc.state != sID::_DOUBLESTRING) {
