@@ -227,6 +227,9 @@ void CFMLPlugin::OnNppReady()
 	// Auto-generate XML config if missing (Notepad++ requires XML for lexer plugins)
 	EnsureXmlConfigExists(cfs.plugindir);
 
+	// Repair mangled comment delimiters (U+2014 instead of '--') in plugin XML
+	RepairXmlCommentDelimiters(cfs.plugindir);
+
 	nppCFMenu::updateMenu();
 	cfs.nppReady = true;
 }
@@ -1008,6 +1011,53 @@ void CFMLPlugin::wrapIn(const char* before, const char* after)
 
 }
 
+
+
+// Repair mangled comment delimiters (U+2014 instead of '--') in plugin XML.
+static void RepairXmlCommentDelimiters(const TCHAR* xmlPath)
+{
+    if (!xmlPath || xmlPath[0] == _T('\0')) return;
+
+    TCHAR fullPath[MAX_PATH];
+    _tcscpy_s(fullPath, MAX_PATH, xmlPath);
+    _tcscat_s(fullPath, MAX_PATH, _T("\\nppColdFusion.xml"));
+
+    FILE* f = _tfopen(fullPath, _T("rb"));
+    if (!f) return;
+
+    std::vector<char> buf;
+    char chunk[4096];
+    size_t n = 0;
+    while ((n = fread(chunk, 1, sizeof(chunk), f)) > 0)
+        buf.insert(buf.end(), chunk, chunk + n);
+    fclose(f);
+
+    // UTF-8 encoding of U+2014 (EM DASH): E2 80 94
+    const char em[3] = { char(0xE2), char(0x80), char(0x94) };
+    bool mangled = false;
+    for (size_t i = 0; i + 2 < buf.size(); ++i) {
+        if (buf[i] == em[0] && buf[i+1] == em[1] && buf[i+2] == em[2]) {
+            mangled = true;
+            break;
+        }
+    }
+    if (!mangled) return;
+
+    // Byte-level fix: "<!EMDASH" -> "<!--",  "EMDASH>" -> "-->"
+    std::string s(buf.begin(), buf.end());
+    const std::string emStr(em, 3);
+    for (size_t p = 0; (p = s.find("<!" + emStr, p)) != std::string::npos; )
+        s.replace(p, 2 + 3, "<!--"), p += 4;
+    for (size_t p = 0; (p = s.find(emStr + ">", p)) != std::string::npos; )
+        s.replace(p, 3 + 1, "-->"), p += 3;
+
+    FILE* out = _tfopen(fullPath, _T("wb"));
+    if (!out) return;
+    fwrite(s.data(), 1, s.size(), out);
+    fclose(out);
+}
+
+
 // Ensure XML config file exists for Notepad++ lexer plugin
 // Notepad++ requires an XML file with the same name as the DLL in the plugins config directory
 void CFMLPlugin::EnsureXmlConfigExists(const TCHAR* pluginConfigDir)
@@ -1038,7 +1088,7 @@ void CFMLPlugin::EnsureXmlConfigExists(const TCHAR* pluginConfigDir)
 	fprintf(file, "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n");
 	fprintf(file, "<NotepadPlus>\n");
 	fprintf(file, "    <Languages>\n");
-	fprintf(file, "        <Language name=\"ColdFusion\" ext=\"cfm cfc cfml\" commentStart=\"<!--\" commentEnd=\"-->\">\n");
+	fprintf(file, "        <Language name=\"ColdFusion\" ext=\"cfm cfc cfml\" commentStart=\"<!---\" commentEnd=\"--->\">\n");
 	fprintf(file, "            <Keywords name=\"0\"></Keywords>\n");
 	fprintf(file, "            <Keywords name=\"1\"></Keywords>\n");
 	fprintf(file, "            <Keywords name=\"2\"></Keywords>\n");

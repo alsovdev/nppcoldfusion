@@ -40,6 +40,14 @@ jobs:
       - name: Generate autocomplete data from YAML
         run: python scripts/generate_autocomplete.py
 
+      - name: Guard against typographic dashes in XML
+        shell: bash
+        run: |
+          if grep -qP '\x{2014}' src/nppColdFusion.xml; then
+            echo "ERROR: em dash (U+2014) found in nppColdFusion.xml" >&2
+            exit 1
+          fi
+
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
@@ -119,6 +127,14 @@ jobs:
       - name: Generate autocomplete data from YAML
         run: python scripts/generate_autocomplete.py
 
+      - name: Guard against typographic dashes in XML
+        shell: bash
+        run: |
+          if grep -qP '\x{2014}' src/nppColdFusion.xml; then
+            echo "ERROR: em dash (U+2014) found in nppColdFusion.xml" >&2
+            exit 1
+          fi
+
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
@@ -185,6 +201,14 @@ jobs:
 
       - name: Generate autocomplete data from YAML
         run: python scripts/generate_autocomplete.py
+
+      - name: Guard against typographic dashes in XML
+        shell: bash
+        run: |
+          if grep -qP '\x{2014}' src/nppColdFusion.xml; then
+            echo "ERROR: em dash (U+2014) found in nppColdFusion.xml" >&2
+            exit 1
+          fi
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2

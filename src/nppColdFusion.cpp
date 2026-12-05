@@ -570,6 +570,22 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 	char paddedText[Constants::MAX_TAG_LENGTH + 2] = {'\0'};  // For HTML tag parsing
 	int max = Constants::MAX_TAG_LENGTH;
 
+	// Symmetric state stack helpers
+	auto pushState = [&status](int st) -> bool {
+	    if (status.lastState + 1 < static_cast<int>(Constants::MAX_STATE_HISTORY)) {
+	        status.stateHistory[++status.lastState] = st;
+	        return true;
+	    }
+	    return false;
+	};
+	auto popState = [&status](int& out) -> bool {
+	    if (status.lastState >= 0) {
+	        out = status.stateHistory[status.lastState--];
+	        return true;
+	    }
+	    return false;
+	};
+
 	while (sc.More()) {
 		unsigned int loopstartpos = sc.currentPos;
 		if (dostyling) {
@@ -611,9 +627,7 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 					cfCommentDepth++;
 
 					if (sc.state != sID::CF_COMMENT) {
-						if (status.lastState + 1 < (int)Constants::MAX_STATE_HISTORY) {
-						    status.stateHistory[++status.lastState] = sc.state;
-						}
+						pushState(sc.state);
 					}
 					styler.SetLineState(currentLine, linestate);
 					sc.SetState(sID::CF_COMMENT);
@@ -634,8 +648,11 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 					currentLine = styler.GetLine(sc.currentPos);
 					cfCommentDepthsNew.Set(sc.currentPos, cfCommentDepth);
 					if (cfCommentDepth == 0) {
-						if (status.lastState >= 0) {
-						    sc.ForwardSetState(status.stateHistory[status.lastState--]);
+						int prev = 0;
+						if (popState(prev)) {
+						    sc.ForwardSetState(prev);
+						} else {
+						    sc.ForwardSetState(sID::_DEFAULT);
 						}
 						// Back round we go just incase someone does ---><!---
 						continue;
@@ -651,6 +668,7 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 			// lets look for html comments
 			if (sc.Match("<!--") && !inCFScript && sc.state != sID::CF_VALUE && sc.state != sID::_SINGLESTRING && sc.state != sID::_DOUBLESTRING) {
 				if (dostyling) {
+					pushState(sc.state);
 					sc.SetState(sID::_COMMENT);
 				}
 				sc.Forward(4);
@@ -661,7 +679,12 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 			if (sc.Match("-->") && sc.state == sID::_COMMENT && !inCFScript) {
 				sc.Forward(3);
 				if (dostyling) {
-					sc.SetState(sID::_DEFAULT);
+					int prev = 0;
+					if (popState(prev)) {
+					    sc.SetState(prev);
+					} else {
+					    sc.SetState(sID::_DEFAULT);
+					}
 				}
 				continue;
 			}
@@ -674,9 +697,7 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 		}
 		if (sc.Match('/', '*') && (inCFQuery || inCFScript || inJSBlock || inCSSBlock) && sc.state != sID::_SINGLESTRING && sc.state != sID::_DOUBLESTRING && sc.state != sID::_COMMENT) {
 			if (dostyling && sc.state != sID::_COMMENTBLOCK) {
-				if (status.lastState + 1 < (int)Constants::MAX_STATE_HISTORY) {
-				    status.stateHistory[++status.lastState] = sc.state;
-				}
+				pushState(sc.state);
 				sc.SetState(sID::_COMMENTBLOCK);
 			}
 			sc.Forward(2);
@@ -686,36 +707,63 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 		if (sc.state == sID::_COMMENTBLOCK && sc.Match('*', '/')) {
 			sc.Forward(2);
 			if (dostyling) {
-				if (status.lastState >= 0) {
-				    sc.SetState(status.stateHistory[status.lastState--]);
+				int prev = 0;
+				if (popState(prev)) {
+				    sc.SetState(prev);
+				} else {
+				    sc.SetState(sID::_DEFAULT);
 				}
+			}
+			continue;
+		}
+
+		// SQL line comment: '--' to EOL inside cfquery.
+		// Must not match '-->' (HTML comment end) or '---' (CFML comment).
+		if (inCFQuery && sc.state == sID::_DEFAULT &&
+		    sc.ch == '-' && sc.chNext == '-' &&
+		    sc.GetRelative(2) != '>' && sc.GetRelative(2) != '-') {
+			if (dostyling) {
+				sc.SetState(sID::_COMMENT);
+			}
+			while (sc.More() && !sc.atLineEnd) {
+				sc.Forward();
+			}
+			if (dostyling) {
+				sc.ForwardSetState(sID::_DEFAULT);
 			}
 			continue;
 		}
 
 		if (sc.Match('#')) {
 			// # gets treated in different ways depending on where it appears
-			if (
-				(sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) &&
-				cfOutputDepth > 0 ||
-				(sc.state == sID::_DOUBLESTRING && (status.stateHistory[status.lastState] == sID::CF_TAG)
-					) ||
-				sc.state == sID::CF_VALUE ||
-				inCFQuery) {
+			const bool inStringOrComment =
+			    (sc.state == sID::_COMMENT || sc.state == sID::_COMMENTBLOCK ||
+		     sc.state == sID::_SINGLESTRING || sc.state == sID::_DOUBLESTRING);
+
+			const bool allowHashToggle =
+			    (sc.state == sID::CF_VALUE) ||
+			    (!inStringOrComment && (
+			        (cfOutputDepth > 0 && sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) ||
+			        (sc.state == sID::_DOUBLESTRING && status.lastState >= 0 &&
+			         status.stateHistory[status.lastState] == sID::CF_TAG) ||
+			        inCFQuery));
+
+			if (allowHashToggle) {
 				if (sc.chNext != '#') {
 					//status.inCFVal = (sc.state == sID::CF_VALUE);
 					if (dostyling) {
 						if (!(sc.state == sID::CF_VALUE)) {
-							if (status.lastState + 1 < (int)Constants::MAX_STATE_HISTORY) {
-							    status.stateHistory[++status.lastState] = sc.state;
-							}
+							if (pushState(sc.state)) {
 							sc.SetState(sID::CF_VALUE);
 							sc.Forward();
 						}
 						else {
 							sc.Forward();
-							if (status.lastState >= 0) {
-							    sc.SetState(status.stateHistory[status.lastState--]);
+							int prev = 0;
+							if (popState(prev)) {
+							    sc.SetState(prev);
+							} else {
+							    sc.SetState(sID::_DEFAULT);
 							}
 						}
 					}
@@ -728,54 +776,81 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 			}
 		}
 
-		if (sc.Match('\'') && sc.state != sID::_DOUBLESTRING) {
-			if ((sc.state == sID::CF_TAG || sc.state == sID::_TAG || sc.state == sID::CF_VALUE || inCFQuery || inCFScript || inCFSet || inJSBlock || sc.state == sID::_SINGLESTRING) && sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) {
-				if (sc.chNext != '\'') {
-					if (dostyling) {
-						if (sc.state == sID::_SINGLESTRING) {
-							sc.Forward();
-							if (status.lastState >= 0) {
-							    sc.SetState(status.stateHistory[status.lastState--]);
-							}
-							continue;
-						}
-						else {
-							if (status.lastState + 1 < (int)Constants::MAX_STATE_HISTORY) {
-							    status.stateHistory[++status.lastState] = sc.state;
-							}
-							sc.SetState(sID::_SINGLESTRING);
-						}
+		if (sc.Match('\'') && sc.state != sID::_DOUBLESTRING &&
+		    sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) {
+
+			const bool stringContext =
+			    (sc.state == sID::CF_TAG || sc.state == sID::_TAG ||
+		     sc.state == sID::CF_VALUE || sc.state == sID::_SINGLESTRING ||
+		     inCFQuery || inCFScript || inCFSet || inJSBlock);
+
+			if (stringContext && dostyling) {
+				if (sc.state == sID::_SINGLESTRING) {
+					if (sc.chNext == '\'') {          // SQL escaped quote: stay in string
+						sc.Forward(2);
+						continue;
 					}
-				}
-				else {
-					sc.Forward(2);
+					sc.Forward();                      // closing
+					int prev = 0;
+					if (popState(prev)) {
+						sc.SetState(prev);
+					} else {
+						sc.SetState(sID::_DEFAULT);
+					}
 					continue;
 				}
+				else {
+					if (sc.chNext == '\'') {           // empty string ''
+						sc.SetState(sID::_SINGLESTRING);
+						sc.Forward(2);
+						int prev = 0;
+						if (popState(prev)) { sc.SetState(prev); } else { sc.SetState(sID::_DEFAULT); }
+						continue;
+					}
+					if (pushState(sc.state)) {         // opening
+						sc.SetState(sID::_SINGLESTRING);
+					}
+				}
+			}
 			}
 		}
 
-		if (sc.Match('"') && sc.state != sID::_SINGLESTRING) {
-			if ((sc.state == sID::CF_TAG || sc.state == sID::_TAG || sc.state == sID::CF_VALUE || inCFQuery || inCFScript || inCFSet || inJSBlock || sc.state == sID::_DOUBLESTRING) && sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) {
-				if (sc.chNext != '"') {
-					if (dostyling) {
-						if (sc.state != sID::_DOUBLESTRING) {
-							if (status.lastState + 1 < (int)Constants::MAX_STATE_HISTORY) {
-							    status.stateHistory[++status.lastState] = sc.state;
-							}
-							sc.SetState(sID::_DOUBLESTRING);
-						}
-						else {
-							if (status.lastState >= 0) {
-							    sc.ForwardSetState(status.stateHistory[status.lastState--]);
-							}
-							continue;
-						}
+		if (sc.Match('"') && sc.state != sID::_SINGLESTRING &&
+		    sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) {
+
+			const bool stringContext =
+			    (sc.state == sID::CF_TAG || sc.state == sID::_TAG ||
+		     sc.state == sID::CF_VALUE || sc.state == sID::_DOUBLESTRING ||
+		     inCFQuery || inCFScript || inCFSet || inJSBlock);
+
+			if (stringContext && dostyling) {
+				if (sc.state == sID::_DOUBLESTRING) {
+					if (sc.chNext == '"') {            // escaped quote ""
+						sc.Forward(2);
+						continue;
 					}
-				}
-				else {
-					sc.Forward(2);
+					sc.Forward();                       // closing
+					int prev = 0;
+					if (popState(prev)) {
+						sc.SetState(prev);
+					} else {
+						sc.SetState(sID::_DEFAULT);
+					}
 					continue;
 				}
+				else {
+					if (sc.chNext == '"') {             // empty string ""
+						sc.SetState(sID::_DOUBLESTRING);
+						sc.Forward(2);
+						int prev = 0;
+						if (popState(prev)) { sc.SetState(prev); } else { sc.SetState(sID::_DEFAULT); }
+						continue;
+					}
+					if (pushState(sc.state)) {          // opening
+						sc.SetState(sID::_DOUBLESTRING);
+					}
+				}
+			}
 			}
 		}
 
@@ -1260,9 +1335,7 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 						}
 
 						if (dostyling) {
-							if (status.lastState + 1 < (int)Constants::MAX_STATE_HISTORY) {
-							    status.stateHistory[++status.lastState] = sc.state;
-							}
+							if (pushState(sc.state)) {
 							sc.SetState(sID::CF_TAG);
 						}
 						if ((strcmp(s, "cfset") == 0 || strcmp(s, "cfelseif") == 0 || strcmp(s, "cfreturn") == 0 || (strcmp(s, "cfif") == 0 && !status.tagClosing))) {
