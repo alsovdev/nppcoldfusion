@@ -21,6 +21,9 @@
 
 
 
+// Forward declaration
+static void RepairXmlCommentDelimiters(const TCHAR* xmlPath);
+
 using namespace nppColdFusionNS;
 extern CFMLPlugin cfmlplugin;
 
@@ -229,7 +232,7 @@ void CFMLPlugin::OnNppReady()
 	EnsureXmlConfigExists(cfs.plugindir);
 
 	// Repair mangled comment delimiters (U+2014 instead of '--') in plugin XML
-	CFMLPlugin::RepairXmlCommentDelimiters(cfs.plugindir);
+	RepairXmlCommentDelimiters(cfs.plugindir);
 
 	nppCFMenu::updateMenu();
 	cfs.nppReady = true;
@@ -1015,7 +1018,7 @@ void CFMLPlugin::wrapIn(const char* before, const char* after)
 
 
 // Repair mangled comment delimiters (U+2014 instead of '--') in plugin XML.
-void CFMLPlugin::RepairXmlCommentDelimiters(const TCHAR* xmlPath)
+static void RepairXmlCommentDelimiters(const TCHAR* xmlPath)
 {
     if (!xmlPath || xmlPath[0] == _T('\0')) return;
 
@@ -1089,7 +1092,7 @@ void CFMLPlugin::EnsureXmlConfigExists(const TCHAR* pluginConfigDir)
 	fprintf(file, "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n");
 	fprintf(file, "<NotepadPlus>\n");
 	fprintf(file, "    <Languages>\n");
-	fprintf(file, "        <Language name=\"ColdFusion\" ext=\"cfm cfc cfml\" commentStart=\"<!---\" commentEnd=\"--->\">\n");
+	fprintf(file, "        <Language name=\"ColdFusion\" ext=\"cfm cfc cfml\" commentStart=\"<!--- \" commentEnd=\"--->\">\n");
 	fprintf(file, "            <Keywords name=\"0\"></Keywords>\n");
 	fprintf(file, "            <Keywords name=\"1\"></Keywords>\n");
 	fprintf(file, "            <Keywords name=\"2\"></Keywords>\n");

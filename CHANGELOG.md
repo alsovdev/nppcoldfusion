@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.9.18] - 2026-12-06
+
+### Fixed (Lexer & SQL Highlighting)
+
+- **SQL `--` comments in cfquery** — added handler for `--` to EOL inside `<cfquery>` (excludes `-->` and `---`)
+- **`#` operator precedence** — fixed toggle logic with explicit `inStringOrComment` guard; `#` no longer triggers inside strings/comments
+- **Symmetric pushState/popState** — added bounds-checked lambdas for `stateHistory` stack; prevents silent overflow/underflow drift
+- **Escaped quote handling** — fixed `''` and `""` in SQL: check `chNext` FIRST before open/close decision; use symmetric stack helpers
+- **XML em-dash repair** — added `RepairXmlCommentDelimiters()` to detect/replace U+2014 in generated XML config
+- **CFML comment delimiters** — changed XML `commentStart`/`commentEnd` to `<!---`/`--->` for proper Ctrl+Q wrapping
+
+### Added
+
+- CI guard against typographic dashes in `nppColdFusion.xml`
+- Regression test `Long complex cfquery keeps markup` for WITH/VALUES/`::text`/`--`/cyrillic/escaped quotes
+
+### Changed
+
+- Bumped version to 0.9.18
+
+---
+
 ## [0.9.17] - 2026-12-04
 
 ### Fixed (Code Review Issues — Medium Priority)
