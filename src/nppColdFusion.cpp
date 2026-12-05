@@ -804,7 +804,6 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 				}
 			}
 			}
-		}
 
 		if (sc.Match('"') && sc.state != sID::_SINGLESTRING &&
 		    sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) {
@@ -843,8 +842,6 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 				}
 			}
 			}
-		}
-
 
 		if ((sc.state != sID::_COMMENTBLOCK) && ((inCFQuery && sc.state != sID::CF_TAG) || (inCFScript && sc.state != sID::_COMMENT) || inCFSet || (inJSBlock && sc.state != sID::_COMMENT) || (inCSSBlock && sc.state != sID::_COMMENT))) {
 			if ((inCFScript || inJSBlock) && sc.state != sID::_SINGLESTRING && sc.state != sID::_DOUBLESTRING) {
