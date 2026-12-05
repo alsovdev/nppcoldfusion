@@ -21,9 +21,6 @@
 
 
 
-// Forward declaration
-static void RepairXmlCommentDelimiters(const TCHAR* xmlPath);
-
 using namespace nppColdFusionNS;
 extern CFMLPlugin cfmlplugin;
 
@@ -232,7 +229,7 @@ void CFMLPlugin::OnNppReady()
 	EnsureXmlConfigExists(cfs.plugindir);
 
 	// Repair mangled comment delimiters (U+2014 instead of '--') in plugin XML
-	RepairXmlCommentDelimiters(cfs.plugindir);
+	CFMLPlugin::RepairXmlCommentDelimiters(cfs.plugindir);
 
 	nppCFMenu::updateMenu();
 	cfs.nppReady = true;
@@ -1018,7 +1015,7 @@ void CFMLPlugin::wrapIn(const char* before, const char* after)
 
 
 // Repair mangled comment delimiters (U+2014 instead of '--') in plugin XML.
-static void RepairXmlCommentDelimiters(const TCHAR* xmlPath)
+void CFMLPlugin::RepairXmlCommentDelimiters(const TCHAR* xmlPath)
 {
     if (!xmlPath || xmlPath[0] == _T('\0')) return;
 

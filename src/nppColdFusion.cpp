@@ -586,9 +586,8 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 	    return false;
 	};
 
-	unsigned int loopstartpos = 0;
 	while (sc.More()) {
-		loopstartpos = sc.currentPos;
+		unsigned int loopstartpos = sc.currentPos;
 		if (dostyling) {
 			if (sc.atLineEnd) {
 				// Update the line state, so it can be seen by next line
@@ -777,81 +776,59 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 			}
 		}
 
-		if (sc.Match('\'') && sc.state != sID::_DOUBLESTRING &&
-		    sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) {
-
-			const bool stringContext =
-			    (sc.state == sID::CF_TAG || sc.state == sID::_TAG ||
-		     sc.state == sID::CF_VALUE || sc.state == sID::_SINGLESTRING ||
-		     inCFQuery || inCFScript || inCFSet || inJSBlock);
-
-			if (stringContext && dostyling) {
-				if (sc.state == sID::_SINGLESTRING) {
-					if (sc.chNext == '\'') {          // SQL escaped quote: stay in string
-						sc.Forward(2);
-						continue;
+		if (sc.Match('\'') && sc.state != sID::_DOUBLESTRING) {
+			if ((sc.state == sID::CF_TAG || sc.state == sID::_TAG || sc.state == sID::CF_VALUE || inCFQuery || inCFScript || inCFSet || inJSBlock || sc.state == sID::_SINGLESTRING) && sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) {
+				if (sc.chNext != '\'') {
+					if (dostyling) {
+						if (sc.state == sID::_SINGLESTRING) {
+							sc.Forward();
+							int prev = 0;
+							if (popState(prev)) {
+							    sc.SetState(prev);
+							} else {
+							    sc.SetState(sID::_DEFAULT);
+							}
+							continue;
+						}
+						else {
+							if (pushState(sc.state)) {
+							sc.SetState(sID::_SINGLESTRING);
+						}
 					}
-					sc.Forward();                      // closing
-					int prev = 0;
-					if (popState(prev)) {
-						sc.SetState(prev);
-					} else {
-						sc.SetState(sID::_DEFAULT);
-					}
-					continue;
 				}
 				else {
-					if (sc.chNext == '\'') {           // empty string ''
-						sc.SetState(sID::_SINGLESTRING);
-						sc.Forward(2);
-						int prev = 0;
-						if (popState(prev)) { sc.SetState(prev); } else { sc.SetState(sID::_DEFAULT); }
-						continue;
-					}
-					if (pushState(sc.state)) {         // opening
-						sc.SetState(sID::_SINGLESTRING);
-					}
+					sc.Forward(2);
+					continue;
 				}
-			}
 			}
 		}
 
-		if (sc.Match('"') && sc.state != sID::_SINGLESTRING &&
-		    sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) {
-
-			const bool stringContext =
-			    (sc.state == sID::CF_TAG || sc.state == sID::_TAG ||
-		     sc.state == sID::CF_VALUE || sc.state == sID::_DOUBLESTRING ||
-		     inCFQuery || inCFScript || inCFSet || inJSBlock);
-
-			if (stringContext && dostyling) {
-				if (sc.state == sID::_DOUBLESTRING) {
-					if (sc.chNext == '"') {            // escaped quote ""
-						sc.Forward(2);
-						continue;
+		if (sc.Match('"') && sc.state != sID::_SINGLESTRING) {
+			if ((sc.state == sID::CF_TAG || sc.state == sID::_TAG || sc.state == sID::CF_VALUE || inCFQuery || inCFScript || inCFSet || inJSBlock || sc.state == sID::_DOUBLESTRING) && sc.state != sID::_COMMENT && sc.state != sID::_COMMENTBLOCK) {
+				if (sc.chNext != '"') {
+					if (dostyling) {
+						if (sc.state != sID::_DOUBLESTRING) {
+							if (pushState(sc.state)) {
+							sc.SetState(sID::_DOUBLESTRING);
+						}
+						else {
+							int prev = 0;
+							if (popState(prev)) {
+							    sc.ForwardSetState(prev);
+							} else {
+							    sc.ForwardSetState(sID::_DEFAULT);
+							}
+							continue;
+						}
 					}
-					sc.Forward();                       // closing
-					int prev = 0;
-					if (popState(prev)) {
-						sc.SetState(prev);
-					} else {
-						sc.SetState(sID::_DEFAULT);
-					}
-					continue;
 				}
 				else {
-					if (sc.chNext == '"') {             // empty string ""
-						sc.SetState(sID::_DOUBLESTRING);
-						sc.Forward(2);
-						int prev = 0;
-						if (popState(prev)) { sc.SetState(prev); } else { sc.SetState(sID::_DEFAULT); }
-						continue;
-					}
-					if (pushState(sc.state)) {          // opening
-						sc.SetState(sID::_DOUBLESTRING);
-					}
+					sc.Forward(2);
+					continue;
 				}
+			}
 		}
+
 
 		if ((sc.state != sID::_COMMENTBLOCK) && ((inCFQuery && sc.state != sID::CF_TAG) || (inCFScript && sc.state != sID::_COMMENT) || inCFSet || (inJSBlock && sc.state != sID::_COMMENT) || (inCSSBlock && sc.state != sID::_COMMENT))) {
 			if ((inCFScript || inJSBlock) && sc.state != sID::_SINGLESTRING && sc.state != sID::_DOUBLESTRING) {
@@ -1349,10 +1326,7 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 						strcpy_s(status.currentHTMLTag.data(), status.currentHTMLTag.size(), s);
 						if (dostyling) {
 							if (!inJSBlock) {
-								if (status.lastState + 1 < (int)Constants::MAX_STATE_HISTORY) {
-								    status.stateHistory[++status.lastState] = sc.state;
-								}
-							}
+								if (pushState(sc.state)) {
 							sc.SetState(sID::_TAG);
 						}
 					}
@@ -1560,8 +1534,11 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 						else if (status.tagClosing && inCFQuery) {
 							inCFQuery = false;
 							cfQueryBlocksNew.Set(sc.currentPos, false);
-																												if (status.lastState >= 0) {
-																												    sc.ForwardSetState(status.stateHistory[status.lastState--]);
+																												int prev = 0;
+																												if (popState(prev)) {
+																												    sc.ForwardSetState(prev);
+																												} else {
+																												    sc.ForwardSetState(sID::_DEFAULT);
 																												}
 						}
 					}
@@ -1575,8 +1552,11 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 							cfOutputDepthsNew.Set(sc.currentPos, cfOutputDepth);
 
 						}
-						if (status.lastState >= 0) {
-						    sc.ForwardSetState(status.stateHistory[status.lastState--]);
+						int prev = 0;
+						if (popState(prev)) {
+						    sc.ForwardSetState(prev);
+						} else {
+						    sc.ForwardSetState(sID::_DEFAULT);
 						}
 					}
 					else if ((strcmp(status.currentCFTag.data(), "cfscript") == 0)) {
@@ -1588,14 +1568,20 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 						else if (status.tagClosing && inCFScript) {
 							inCFScript = false;
 							scriptBlocksNew.Set(sc.currentPos + 1, false);
-							if (status.lastState >= 0) {
-							    sc.ForwardSetState(status.stateHistory[status.lastState--]);
+							int prev = 0;
+							if (popState(prev)) {
+							    sc.ForwardSetState(prev);
+							} else {
+							    sc.ForwardSetState(sID::_DEFAULT);
 							}
 						}
 					}
 					else {
-						if (status.lastState >= 0) {
-						    sc.ForwardSetState(status.stateHistory[status.lastState--]);
+						int prev = 0;
+						if (popState(prev)) {
+						    sc.ForwardSetState(prev);
+						} else {
+						    sc.ForwardSetState(sID::_DEFAULT);
 						}
 					}
 				}
@@ -1648,8 +1634,11 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 							inJSBlock = false;
 							jsBlocksNew.Set(sc.currentPos, false);
 
-							if (status.lastState >= 0) {
-							    sc.ForwardSetState(status.stateHistory[status.lastState--]);
+							int prev = 0;
+							if (popState(prev)) {
+							    sc.ForwardSetState(prev);
+							} else {
+							    sc.ForwardSetState(sID::_DEFAULT);
 							}
 						}
 					}
@@ -1662,14 +1651,20 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 						else if (status.tagClosing && blocks[static_cast<size_t>(BlockId::CSS)]->inBlock) {
 							inCSSBlock = false;
 							cssBlocksNew.Set(sc.currentPos, false);
-							if (status.lastState >= 0) {
-							    sc.ForwardSetState(status.stateHistory[status.lastState--]);
+							int prev = 0;
+							if (popState(prev)) {
+							    sc.ForwardSetState(prev);
+							} else {
+							    sc.ForwardSetState(sID::_DEFAULT);
 							}
 						}
 					}
 					else {
-						if (status.lastState >= 0) {
-						    sc.ForwardSetState(status.stateHistory[status.lastState--]);
+						int prev = 0;
+						if (popState(prev)) {
+						    sc.ForwardSetState(prev);
+						} else {
+						    sc.ForwardSetState(sID::_DEFAULT);
 						}
 					}
 				}

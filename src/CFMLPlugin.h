@@ -105,6 +105,7 @@ public:
 	void wrapIn( const char * before, const char * after );
 	// XML auto-generation
 	void EnsureXmlConfigExists( const TCHAR* pluginConfigDir );
+	static void RepairXmlCommentDelimiters( const TCHAR* pluginConfigDir );
 protected:
 	// custom functions
 	void AutoBracketsFunc( int nBracketType );
