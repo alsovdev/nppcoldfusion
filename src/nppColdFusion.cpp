@@ -1191,62 +1191,6 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 								handledkeyword = true;
 								break;
 							}
-							else if (blocks[static_cast<size_t>(BlockId::CFScript)]->hasOperator(s)) {
-										int statebefore = sc.state;
-										if (dostyling) {
-											sc.SetState(sID::_OPERATOR);
-										}
-										if (a > 0) {
-											sc.Forward(a - 1);
-										}
-										handledkeyword = true;
-										if (dostyling) {
-											sc.ForwardSetState(statebefore);
-										}
-										break;
-							}
-							else if (blocks[static_cast<size_t>(BlockId::CFScript)]->hasKeyword(s)) {
-										int statebefore = sc.state;
-										if (dostyling) {
-											sc.SetState(blocks[static_cast<size_t>(BlockId::CFScript)]->getKeywordState());
-										}
-										if (a > 0) {
-											sc.Forward(a - 1);
-										}
-										handledkeyword = true;
-										if (dostyling) {
-											sc.ForwardSetState(statebefore);
-										}
-										break;
-							}
-							else if (blocks[static_cast<size_t>(BlockId::CFQuery)]->hasOperator(s)) {
-										int statebefore = sc.state;
-										if (dostyling) {
-											sc.SetState(sID::_OPERATOR);
-										}
-										if (a > 0) {
-											sc.Forward(a - 1);
-										}
-										handledkeyword = true;
-										if (dostyling) {
-											sc.ForwardSetState(statebefore);
-										}
-										break;
-							}
-							else if (blocks[static_cast<size_t>(BlockId::CFQuery)]->hasKeyword(s)) {
-										int statebefore = sc.state;
-										if (dostyling) {
-											sc.SetState(blocks[static_cast<size_t>(BlockId::CFQuery)]->getKeywordState());
-										}
-										if (a > 0) {
-											sc.Forward(a - 1);
-										}
-										handledkeyword = true;
-										if (dostyling) {
-											sc.ForwardSetState(statebefore);
-										}
-										break;
-							}
 							else if (currentCFFunction.pos > 0 && (inCFScript || inCFSet) && currentCFFunction.hasLocalVar(s)) {
 											int statebefore = sc.state;
 											if (dostyling) {

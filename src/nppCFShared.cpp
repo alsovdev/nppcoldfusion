@@ -297,6 +297,14 @@ const char* DBNamespace::listTagAttributes(const char* tag, bool onlyrequired, b
         return keywords->InList(keyword);
     }
 
+void CFQueryBlock::updateWordList(Lexilla::WordList& wl) {
+    BlockType::updateWordList(wl);
+    // SQL keywords are case-insensitive
+    if (keywords) {
+        keywords->IgnoreCase();
+    }
+}
+
     // XPM arrays
     const char* tags_red[] = {
         /* columns rows colors chars-per-pixel */
