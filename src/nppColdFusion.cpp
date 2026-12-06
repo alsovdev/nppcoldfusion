@@ -791,11 +791,8 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 					continue;
 				}
 				else {
-					if (sc.chNext == '\'') {           // empty string ''
-						sc.SetState(sID::_SINGLESTRING);
+					if (sc.chNext == '\'') {           // empty string '' - consume both, stay in current state
 						sc.Forward(2);
-						int prev = 0;
-						if (popState(prev)) { sc.SetState(prev); } else { sc.SetState(sID::_DEFAULT); }
 						continue;
 					}
 					if (pushState(sc.state)) {         // opening
@@ -829,11 +826,8 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 					continue;
 				}
 				else {
-					if (sc.chNext == '"') {             // empty string ""
-						sc.SetState(sID::_DOUBLESTRING);
+					if (sc.chNext == '"') {             // empty string "" - consume both, stay in current state
 						sc.Forward(2);
-						int prev = 0;
-						if (popState(prev)) { sc.SetState(prev); } else { sc.SetState(sID::_DEFAULT); }
 						continue;
 					}
 					if (pushState(sc.state)) {          // opening
