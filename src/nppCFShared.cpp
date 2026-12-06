@@ -294,16 +294,14 @@ const char* DBNamespace::listTagAttributes(const char* tag, bool onlyrequired, b
         return inBlock && (sc.state == Styles::SQL_KEYWORD || sc.state == Styles::_DEFAULT);
     }
     bool CFQueryBlock::hasKeyword(const char* keyword) {
-        return keywords->InList(keyword);
+        // SQL keywords are case-insensitive: convert to lowercase for matching
+        if (!keyword || !keywords) return false;
+        
+        std::string lowerKeyword(keyword);
+        std::transform(lowerKeyword.begin(), lowerKeyword.end(), lowerKeyword.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return keywords->InList(lowerKeyword.c_str());
     }
-
-void CFQueryBlock::updateWordList(Lexilla::WordList& wl) {
-    BlockType::updateWordList(wl);
-    // SQL keywords are case-insensitive
-    if (keywords) {
-        keywords->IgnoreCase();
-    }
-}
 
     // XPM arrays
     const char* tags_red[] = {

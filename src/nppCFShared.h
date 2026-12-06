@@ -300,7 +300,6 @@ namespace nppColdFusionNS
         }
         bool validateforkeyword(Lexilla::StyleContext& sc) override;
         bool hasKeyword(const char* keyword) override;
-        void updateWordList(Lexilla::WordList& wl) override;
     };
 
     // XPM arrays moved to nppCFShared.cpp
