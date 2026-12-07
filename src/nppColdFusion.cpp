@@ -1012,7 +1012,11 @@ Status LexerColdFusion::Colourise_Doc(Sci_PositionU startPos, Sci_Position lengt
 				sc.SetState(sID::_DEFAULT);
 
 			}
-			else if (IsAWordChar(sc.ch)) {
+			else if (IsAWordChar(sc.ch) &&
+			    sc.state != sID::_SINGLESTRING &&
+			    sc.state != sID::_DOUBLESTRING &&
+			    sc.state != sID::_COMMENT &&
+			    sc.state != sID::_COMMENTBLOCK) {
 				max = Constants::MAX_TAG_LENGTH;
 				int available = static_cast<int>((startPos + length) - sc.currentPos);
 				if (available >= 0 && available < max) {
